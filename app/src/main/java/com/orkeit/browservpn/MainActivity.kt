@@ -69,6 +69,17 @@ private val Line = Color(0xFFE5E9F1)
 class MainActivity : ComponentActivity() {
     private var appOpenAdManager: AppOpenAdManager? = null
     private var activityResumed = false
+    private val adHandler = Handler(Looper.getMainLooper())
+    // While the app stays in use, check once a minute whether the next
+    // 15-minute ad slot is due. AppOpenAdManager enforces the interval.
+    private val periodicAdCheck = object : Runnable {
+        override fun run() {
+            if (activityResumed && !isFinishing && !isDestroyed) {
+                appOpenAdManager?.showAdIfAvailable(this@MainActivity)
+            }
+            adHandler.postDelayed(this, 60_000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,11 +89,8 @@ class MainActivity : ComponentActivity() {
 
         com.google.android.gms.ads.MobileAds.initialize(this) {
             runOnUiThread {
-                val manager = AppOpenAdManager(applicationContext) { errorText ->
-                    runOnUiThread {
-                        Toast.makeText(this, errorText, Toast.LENGTH_LONG).show()
-                    }
-                }
+                // Ad load/show errors are logged only; never interrupt browsing.
+                val manager = AppOpenAdManager(applicationContext)
                 appOpenAdManager = manager
                 manager.loadAd {
                     // Only present a full-screen ad when the activity is interactive.
@@ -98,10 +106,13 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         activityResumed = true
         appOpenAdManager?.showAdIfAvailable(this)
+        adHandler.removeCallbacks(periodicAdCheck)
+        adHandler.postDelayed(periodicAdCheck, 60_000L)
     }
 
     override fun onPause() {
         activityResumed = false
+        adHandler.removeCallbacks(periodicAdCheck)
         super.onPause()
     }
 }

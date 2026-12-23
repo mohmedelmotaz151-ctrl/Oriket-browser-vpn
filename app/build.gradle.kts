@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.orkeit.browservpn"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.orkeit.browservpn"
         minSdk = 24
-        targetSdk = 35
-        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 2
-        versionName = project.findProperty("VERSION_NAME") as String? ?: "1.0.1"
+        targetSdk = 36
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 3
+        versionName = project.findProperty("VERSION_NAME") as String? ?: "1.0.2"
     }
 
     signingConfigs {

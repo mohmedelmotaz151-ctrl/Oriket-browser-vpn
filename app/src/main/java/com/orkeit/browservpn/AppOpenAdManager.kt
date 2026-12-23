@@ -13,9 +13,10 @@ import com.google.android.gms.ads.appopen.AppOpenAd
 import java.util.Date
 
 /**
- * Loads and displays an AdMob App Open ad. Failed requests are retried while
- * the app process remains alive; ads are refreshed after display and considered
- * stale after four hours.
+ * Loads and displays an AdMob App Open ad at most once when the app opens and
+ * then no more than once every 15 minutes of use, as requested by the owner.
+ * Failed requests are retried while the app process remains alive; ads are
+ * refreshed after display and considered stale after four hours.
  */
 internal class AppOpenAdManager(
     context: Context,
@@ -30,6 +31,7 @@ internal class AppOpenAdManager(
     private var retryScheduled = false
     private var loadTime: Long = 0L
     private var reportedLoadError = false
+    private var lastShownAtMs: Long = 0L
 
     fun loadAd(onAdLoaded: (() -> Unit)? = null) {
         if (onAdLoaded != null) {
@@ -90,6 +92,9 @@ internal class AppOpenAdManager(
 
     fun showAdIfAvailable(activity: Activity) {
         if (isShowingAd || activity.isFinishing || activity.isDestroyed) return
+        // One ad on app open, then at most one ad every 15 minutes of use.
+        val now = Date().time
+        if (lastShownAtMs != 0L && now - lastShownAtMs < MIN_INTERVAL_MS) return
 
         if (!isAdAvailable()) {
             loadAd {
@@ -104,6 +109,7 @@ internal class AppOpenAdManager(
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
                 isShowingAd = true
+                lastShownAtMs = Date().time
                 Log.i(TAG, "App-open ad is now visible")
             }
 
@@ -132,5 +138,6 @@ internal class AppOpenAdManager(
         const val AD_UNIT_ID = "ca-app-pub-6392100417582868/9605629838"
         const val FOUR_HOURS_MS = 4 * 60 * 60 * 1000L
         const val RETRY_DELAY_MS = 30_000L
+        const val MIN_INTERVAL_MS = 15 * 60 * 1000L
     }
 }
